@@ -1,10 +1,23 @@
 <?php
 
+namespace EWallet\Repository;
+
+/*==========================================
+=            DONNEES DE L'APPLICATION       =
+==========================================*/
+
 $wallets = [];
 
 $transactions = [];
 
 
+/*==========================================
+=            FONCTIONS WALLET              =
+==========================================*/
+
+/**
+ * Ajouter un wallet
+ */
 function ajouterWallet(array $wallet): void
 {
     global $wallets;
@@ -12,6 +25,9 @@ function ajouterWallet(array $wallet): void
     $wallets[] = $wallet;
 }
 
+/**
+ * Retourner tous les wallets
+ */
 function getWallets(): array
 {
     global $wallets;
@@ -19,7 +35,9 @@ function getWallets(): array
     return $wallets;
 }
 
-
+/**
+ * Retourner un wallet
+ */
 function getWallet(int $index): array
 {
     global $wallets;
@@ -27,7 +45,9 @@ function getWallet(int $index): array
     return $wallets[$index];
 }
 
-
+/**
+ * Modifier le solde d'un wallet
+ */
 function modifierSolde(int $index, int $nouveauSolde): void
 {
     global $wallets;
@@ -35,25 +55,36 @@ function modifierSolde(int $index, int $nouveauSolde): void
     $wallets[$index][3] = $nouveauSolde;
 }
 
-
+/**
+ * Rechercher un wallet par téléphone
+ * Retourne l'index ou -1
+ * (version Partie B : array_search au lieu d'une boucle foreach)
+ */
 function rechercherWallet(string $telephone): int
 {
     global $wallets;
 
-    foreach ($wallets as $index => $wallet) {
+    // On extrait uniquement la colonne "téléphone" (index 1) de chaque wallet
+    $telephones = array_column($wallets, 1);
 
-        if ($wallet[1] == $telephone) {
+    $index = array_search($telephone, $telephones);
 
-            return $index;
-
-        }
-
+    // array_search retourne false si non trouvé
+    if ($index === false) {
+        return -1;
     }
 
-    return -1;
+    return $index;
 }
 
 
+/*==========================================
+=            FONCTIONS TRANSACTION         =
+==========================================*/
+
+/**
+ * Ajouter une transaction
+ */
 function ajouterTransaction(array $transaction): void
 {
     global $transactions;
@@ -61,7 +92,9 @@ function ajouterTransaction(array $transaction): void
     $transactions[] = $transaction;
 }
 
-
+/**
+ * Retourner toutes les transactions
+ */
 function getTransactions(): array
 {
     global $transactions;
@@ -69,22 +102,21 @@ function getTransactions(): array
     return $transactions;
 }
 
-
+/**
+ * Retourner les transactions d'un téléphone précis
+ * (version Partie B : array_filter au lieu d'une boucle foreach)
+ */
 function getTransactionsParTelephone(string $telephone): array
 {
     global $transactions;
 
-    $resultat = [];
-
-    foreach ($transactions as $transaction) {
-
-        if ($transaction[1] == $telephone) {
-
-            $resultat[] = $transaction;
-
+    $resultat = array_filter(
+        $transactions,
+        function ($transaction) use ($telephone) {
+            return $transaction[1] == $telephone;
         }
+    );
 
-    }
-
-    return $resultat;
+    // On réindexe le tableau (0,1,2...) car array_filter garde les clés d'origine
+    return array_values($resultat);
 }

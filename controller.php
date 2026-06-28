@@ -1,9 +1,27 @@
 <?php
 
-require_once "validator.php";
-require_once "services.php";
-require_once "repository.php";
+namespace EWallet\Controller;
 
+use function EWallet\Validator\verifierNonVide;
+use function EWallet\Validator\verifierLongueur;
+use function EWallet\Validator\verifierPrefixe;
+use function EWallet\Validator\verifierSoldeInitial;
+use function EWallet\Validator\verifierUnicite;
+use function EWallet\Validator\verifierWalletExiste;
+use function EWallet\Validator\verifierMontant;
+use function EWallet\Validator\verifierSoldeDisponible;
+
+use function EWallet\Services\creerWallet;
+use function EWallet\Services\calculerFrais;
+use function EWallet\Services\faireDepot;
+use function EWallet\Services\faireRetrait;
+
+use function EWallet\Repository\getTransactions;
+use function EWallet\Repository\getTransactionsParTelephone;
+
+/*==========================================
+=            AFFICHAGE                    =
+==========================================*/
 
 function afficherMessage(string $message): void
 {
@@ -27,17 +45,24 @@ function afficherTransactions(array $transactions): void
         return;
     }
 
-    foreach ($transactions as $transaction) {
+    // array_map pour transformer chaque transaction en ligne de texte formatée
+    $lignes = array_map(
+        function ($transaction) {
+            return "Type      : " . $transaction[0] . "\n"
+                . "Téléphone : " . $transaction[1] . "\n"
+                . "Montant   : " . $transaction[2] . "\n"
+                . "Frais     : " . $transaction[3] . "\n"
+                . "-----------------------------";
+        },
+        $transactions
+    );
 
-        echo "Type      : " . $transaction[0] . "\n";
-        echo "Téléphone : " . $transaction[1] . "\n";
-        echo "Montant   : " . $transaction[2] . "\n";
-        echo "Frais     : " . $transaction[3] . "\n";
-        echo "-----------------------------\n";
-    }
+    echo implode("\n", $lignes) . "\n";
 }
 
-
+/*==========================================
+=            SAISIE                       =
+==========================================*/
 
 function saisirWallet(): array
 {
@@ -46,12 +71,7 @@ function saisirWallet(): array
     $code = (int) trim(readline("Code (4 chiffres) : "));
     $solde = (int) trim(readline("Solde initial : "));
 
-    return [
-        $nom,
-        $telephone,
-        $code,
-        $solde
-    ];
+    return [$nom, $telephone, $code, $solde];
 }
 
 function saisirDepot(): array
@@ -59,10 +79,7 @@ function saisirDepot(): array
     $telephone = trim(readline("Téléphone : "));
     $montant = (int) trim(readline("Montant : "));
 
-    return [
-        $telephone,
-        $montant
-    ];
+    return [$telephone, $montant];
 }
 
 function saisirRetrait(): array
@@ -70,13 +87,12 @@ function saisirRetrait(): array
     $telephone = trim(readline("Téléphone : "));
     $montant = (int) trim(readline("Montant : "));
 
-    return [
-        $telephone,
-        $montant
-    ];
+    return [$telephone, $montant];
 }
 
-
+/*==========================================
+=            TRAITEMENTS                  =
+==========================================*/
 
 function traiterCreationWallet(): void
 {
@@ -102,7 +118,7 @@ function traiterCreationWallet(): void
         return;
     }
 
-    if (verifierLongueur((string)$wallet[2], 4) == 0) {
+    if (verifierLongueur((string) $wallet[2], 4) == 0) {
         afficherMessage("Code invalide.");
         return;
     }
@@ -122,12 +138,7 @@ function traiterCreationWallet(): void
         return;
     }
 
-    creerWallet(
-        $wallet[0],
-        $wallet[1],
-        $wallet[2],
-        $wallet[3]
-    );
+    creerWallet($wallet[0], $wallet[1], $wallet[2], $wallet[3]);
 
     afficherMessage("Wallet créé avec succès.");
 }
@@ -202,6 +213,9 @@ function traiterListeTransactions(): void
     afficherTransactions($transactions);
 }
 
+/*==========================================
+=            ROUTAGE                      =
+==========================================*/
 
 function handleChoice(string $choice): void
 {
@@ -229,6 +243,5 @@ function handleChoice(string $choice): void
         default:
             afficherMessage("Choix invalide, veuillez réessayer");
             break;
-
     }
 }
