@@ -1,7 +1,12 @@
 <?php
 
 require_once "repository.php";
+require_once "validator.php";
+require_once "services.php";
 require_once "controller.php";
+
+use function EWallet\Controller\afficherMenu;
+use function EWallet\Controller\handleChoice;
 
 do {
 

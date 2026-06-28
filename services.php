@@ -1,7 +1,16 @@
 <?php
 
-require_once "repository.php";
+namespace EWallet\Services;
 
+use function EWallet\Repository\ajouterWallet;
+use function EWallet\Repository\rechercherWallet;
+use function EWallet\Repository\getWallet;
+use function EWallet\Repository\modifierSolde;
+use function EWallet\Repository\ajouterTransaction;
+
+/*==========================================
+=            CREER UN WALLET              =
+==========================================*/
 
 function creerWallet(
     string $nom,
@@ -10,7 +19,6 @@ function creerWallet(
     int $solde
 ): void
 {
-
     $wallet = [
         $nom,
         $telephone,
@@ -19,80 +27,59 @@ function creerWallet(
     ];
 
     ajouterWallet($wallet);
-
 }
 
 
+/*==========================================
+=            CALCUL FRAIS                 =
+==========================================*/
 
 function calculerFrais(int $montant): int
 {
-
-    if($montant<=10000){
-
+    if ($montant <= 10000) {
         return 200;
-
     }
 
-    if($montant<=100000){
-
+    if ($montant <= 100000) {
         return 500;
-
     }
 
     $frais = $montant * 0.01;
 
-    if($frais>5000){
-
+    if ($frais > 5000) {
         $frais = 5000;
-
     }
 
-    return (int)$frais;
-
+    return (int) $frais;
 }
 
 
+/*==========================================
+=            DEPOT                        =
+==========================================*/
 
-function faireDepot(
-    string $telephone,
-    int $montant
-): void
+function faireDepot(string $telephone, int $montant): void
 {
-
     $position = rechercherWallet($telephone);
 
     $wallet = getWallet($position);
 
     $nouveauSolde = $wallet[3] + $montant;
 
-    modifierSolde(
-        $position,
-        $nouveauSolde
-    );
+    modifierSolde($position, $nouveauSolde);
 
-    $transaction = [
-
-        "DEPOT",
-
-        $telephone,
-
-        $montant,
-
-        0
-
-    ];
+    $transaction = ["DEPOT", $telephone, $montant, 0];
 
     ajouterTransaction($transaction);
-
 }
 
 
-function faireRetrait(
-    string $telephone,
-    int $montant
-): void
-{
+/*==========================================
+=            RETRAIT                      =
+==========================================*/
 
+function faireRetrait(string $telephone, int $montant): void
+{
     $position = rechercherWallet($telephone);
 
     $wallet = getWallet($position);
@@ -101,23 +88,9 @@ function faireRetrait(
 
     $nouveauSolde = $wallet[3] - ($montant + $frais);
 
-    modifierSolde(
-        $position,
-        $nouveauSolde
-    );
+    modifierSolde($position, $nouveauSolde);
 
-    $transaction = [
-
-        "RETRAIT",
-
-        $telephone,
-
-        $montant,
-
-        $frais
-
-    ];
+    $transaction = ["RETRAIT", $telephone, $montant, $frais];
 
     ajouterTransaction($transaction);
-
 }
